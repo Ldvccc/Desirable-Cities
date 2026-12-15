@@ -1,0 +1,40 @@
+region,rank,insee,qid,name,pop,pop_date,title
+Auvergne-Rhône-Alpes,1,69123,Q456,Lyon,519127,2023-01-01T00:00:00Z,Lyon
+Auvergne-Rhône-Alpes,2,42218,Q42716,Saint-Étienne,173136,2023-01-01T00:00:00Z,Saint-Étienne
+Auvergne-Rhône-Alpes,3,69266,Q582,Villeurbanne,163684,2023-01-01T00:00:00Z,Villeurbanne
+Bourgogne-Franche-Comté,1,21231,Q7003,Dijon,161830,2023-01-01T00:00:00Z,Dijon
+Bourgogne-Franche-Comté,2,25056,Q37776,Besançon,118489,2023-01-01T00:00:00Z,Besançon
+Bourgogne-Franche-Comté,3,90010,Q171545,Belfort,45912,2023-01-01T00:00:00Z,Belfort
+Bretagne,1,35238,Q647,Rennes,230890,2023-01-01T00:00:00Z,Rennes
+Bretagne,2,29019,Q12193,Brest,142346,2023-01-01T00:00:00Z,Brest
+Bretagne,3,29232,Q342,Quimper,64385,2023-01-01T00:00:00Z,Quimper
+Centre-Val de Loire,1,37261,Q288,Tours,139259,2023-01-01T00:00:00Z,Tours
+Centre-Val de Loire,2,45234,Q6548,Orléans,116357,2023-01-01T00:00:00Z,Orléans
+Centre-Val de Loire,3,18033,Q132404,Bourges,64186,2023-01-01T00:00:00Z,Bourges
+Corse,1,2A004,Q40104,Ajaccio,76320,2023-01-01T00:00:00Z,Ajaccio
+Corse,2,2B033,Q134698,Bastia,46867,2023-01-01T00:00:00Z,Bastia
+Corse,3,2A247,Q241567,Porto-Vecchio,11198,2023-01-01T00:00:00Z,Porto-Vecchio
+Grand Est,1,67482,Q6602,Strasbourg,293771,2023-01-01T00:00:00Z,Strasbourg
+Grand Est,2,51454,Q41876,Reims,177674,2023-01-01T00:00:00Z,Reims
+Grand Est,3,57463,Q22690,Metz,122572,2023-01-01T00:00:00Z,Metz
+Hauts-de-France,1,59350,Q648,Lille,238246,2023-01-01T00:00:00Z,Lille
+Hauts-de-France,2,80021,Q41604,Amiens,136449,2023-01-01T00:00:00Z,Amiens
+Hauts-de-France,3,59599,Q182481,Tourcoing,98772,2023-01-01T00:00:00Z,Tourcoing
+Normandie,1,76351,Q42810,Le Havre,166687,2023-01-01T00:00:00Z,Le Havre
+Normandie,2,76540,Q30974,Rouen,117662,2023-01-01T00:00:00Z,Rouen
+Normandie,3,14118,Q41185,Caen,109400,2023-01-01T00:00:00Z,Caen
+Nouvelle-Aquitaine,1,33063,Q1479,Bordeaux,267991,2023-01-01T00:00:00Z,Bordeaux
+Nouvelle-Aquitaine,2,87085,Q45656,Limoges,129937,2023-01-01T00:00:00Z,Limoges
+Nouvelle-Aquitaine,3,86194,Q6616,Poitiers,89916,2023-01-01T00:00:00Z,Poitiers
+Occitanie,1,31555,Q7880,Toulouse,514819,2023-01-01T00:00:00Z,Toulouse
+Occitanie,2,34172,Q6441,Montpellier,310240,2023-01-01T00:00:00Z,Montpellier
+Occitanie,3,30189,Q42807,Nîmes,151839,2023-01-01T00:00:00Z,Nîmes
+Pays de la Loire,1,44109,Q12191,Nantes,327734,2023-01-01T00:00:00Z,Nantes
+Pays de la Loire,2,49007,Q38380,Angers,159022,2023-01-01T00:00:00Z,Angers
+Pays de la Loire,3,72181,Q1476,Le Mans,146249,2023-01-01T00:00:00Z,Le Mans
+Provence-Alpes-Côte d'Azur,1,13055,Q23482,Marseille,886040,2023-01-01T00:00:00Z,Marseille
+Provence-Alpes-Côte d'Azur,2,06088,Q33959,Nice,357737,2023-01-01T00:00:00Z,Nice
+Provence-Alpes-Côte d'Azur,3,83137,Q44160,Toulon,179116,2023-01-01T00:00:00Z,Toulon
+Île-de-France,1,75056,Q90,Paris,2103778,2023-01-01T00:00:00Z,Paris
+Île-de-France,2,93066,Q131575588,Saint-Denis,149077,2023-01-01T00:00:00Z,Saint-Denis (Seine-Saint-Denis)
+Île-de-France,3,92012,Q172455,Boulogne-Billancourt,119019,2023-01-01T00:00:00Z,Boulogne-Billancourt
