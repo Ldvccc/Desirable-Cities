@@ -186,6 +186,53 @@ class AnthropicCoder:
                 **json.loads(text), "usage": usage}
 
 
+# Other providers (DeepSeek, Qwen...) through their OpenAI-compatible APIs.
+# Same system prompt, same request, same JSON answer as AnthropicCoder, so the
+# spans are located and scored exactly like Claude's.
+PROVIDERS = {  # model prefix -> (base URL, environment variable holding the key)
+    "deepseek": ("https://api.deepseek.com", "DEEPSEEK_API_KEY"),
+    "qwen": ("https://dashscope-intl.aliyuncs.com/compatible-mode/v1", "DASHSCOPE_API_KEY"),
+}
+
+
+class OpenAICompatCoder:
+    def __init__(self, kw: dict, model: str):
+        import os
+        try:
+            from openai import OpenAI
+        except ImportError as e:
+            raise hybrid.JudgeUnavailable("the openai package is not installed (pip install openai)") from e
+        hybrid.load_env()
+        url, key = next(v for p, v in PROVIDERS.items() if model.startswith(p))
+        if not os.environ.get(key):
+            raise hybrid.JudgeUnavailable(f"{key} is not set")
+        self.client = OpenAI(base_url=url, api_key=os.environ[key])
+        self.model = model
+        self.system = system_prompt(kw) + (
+            "\n\nAnswer with one JSON object only, of this form (JSON schema): "
+            + json.dumps(SCHEMA, ensure_ascii=False))
+
+    def __call__(self, request: dict) -> dict:
+        t0 = time.perf_counter()
+        r = self.client.chat.completions.create(
+            model=self.model, temperature=0, max_tokens=8000,
+            response_format={"type": "json_object"},
+            messages=[{"role": "system", "content": self.system},
+                      {"role": "user", "content": json.dumps(request, ensure_ascii=False)}])
+        u = r.usage
+        cached = getattr(u, "prompt_cache_hit_tokens", None) or getattr(
+            getattr(u, "prompt_tokens_details", None), "cached_tokens", 0) or 0
+        usage = {"input": u.prompt_tokens - cached, "output": u.completion_tokens, "cache_read": cached,
+                 "served_by": r.model, "seconds": round(time.perf_counter() - t0, 2)}
+        choice = r.choices[0]
+        try:
+            answer = json.loads(choice.message.content)
+        except (json.JSONDecodeError, TypeError):
+            return {"status": "invalid", "spans": [], "usage": usage}
+        return {"status": "checked" if choice.finish_reason != "length" else "truncated",
+                "spans": answer.get("spans", []), "usage": usage}
+
+
 def locate(text: str, word: str, used: set):
     """(start, end) of the first occurrence of `word` in `text` not used yet,
     as a whole word; case-insensitive as a fallback."""
@@ -256,7 +303,10 @@ def make_coder(kw: dict, model: str = MODEL, effort: str = EFFORT, cache: Path =
     inner = None
     if not offline:
         try:
-            inner = AnthropicCoder(kw, model, effort)
+            if model.startswith(tuple(PROVIDERS)):
+                inner = OpenAICompatCoder(kw, model)
+            else:
+                inner = AnthropicCoder(kw, model, effort)
         except hybrid.JudgeUnavailable as e:
             print(f"ia: {e}; using cached answers only", file=sys.stderr)
     coder = hybrid.CachedJudge(cache, model, inner, prompt=PROMPT_VERSION)
