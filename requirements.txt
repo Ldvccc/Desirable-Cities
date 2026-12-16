@@ -6,3 +6,4 @@ pyyaml
 jsonschema>=4.18
 reportlab
 anthropic
+spacy>=3.7   # Upgrade new; then: python -m spacy download fr_core_news_md
