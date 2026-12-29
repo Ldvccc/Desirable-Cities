@@ -22,6 +22,7 @@ Notes / assumptions to verify on wikidata.org:
 """
 import argparse
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -29,9 +30,12 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from wikipedia_text import user_agent  # noqa: E402
+
 ENDPOINT = "https://query.wikidata.org/sparql"
 HEADERS = {
-    "User-Agent": "UTSEUS-student-project/0.1 (replace-with-your-email@example.com)",
+    "User-Agent": user_agent(),   # Wikimedia refuses (HTTP 403) clients without a real contact
     "Accept": "application/sparql-results+json",
 }
 INSEE_REFERENCE_TOTAL = 34875  # metropole + DOM, 1 Jan 2026
@@ -77,6 +81,12 @@ SELECT ?commune ?communeLabel ?insee ?pop ?popDate ?coord WHERE {{
 """
 
 
+def plain(html: str) -> str:
+    """Readable text of an HTML error page."""
+    text = re.sub(r"(?is)<(style|script|head).*?</\1>|<[^>]+>", " ", html)
+    return re.sub(r"\s+", " ", text).strip()[:400]
+
+
 def run_query(prefix, retries=4):
     extra = " ".join(f"wd:{q}" for q in EXTRA_QIDS)
     q = QUERY.format(prefix=prefix, extra=extra)
@@ -88,7 +98,10 @@ def run_query(prefix, retries=4):
             )
             if r.status_code == 200:
                 return r.json()["results"]["bindings"]
-            print(f"  dept {prefix}: HTTP {r.status_code} (try {attempt}) {r.text[:150]}")
+            if r.status_code == 403:       # refused: trying again or another department is useless
+                sys.exit(f"Stopped: Wikidata refuses the requests (HTTP 403).\n{plain(r.text)}\n"
+                         "Check the User-Agent (WIKI_CONTACT) or change network / VPN server.")
+            print(f"  dept {prefix}: HTTP {r.status_code} (try {attempt}) {plain(r.text)[:150]}")
         except requests.RequestException as e:
             print(f"  dept {prefix}: {type(e).__name__} (try {attempt}) {e}")
         time.sleep(5 * attempt)
@@ -134,6 +147,9 @@ def main():
                 "coord": val(b, "coord"),
             })
 
+    if failed:                             # never write an incomplete list
+        sys.exit(f"Departments not retrieved: {failed}. communes.csv not written; run again "
+                 "(the other departments are in the cache).")
     df = pd.DataFrame(rows)
     if df.empty:
         print("No data retrieved.")

@@ -21,13 +21,16 @@ from urllib.parse import quote
 import pandas as pd
 import requests
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from wikipedia_text import user_agent  # noqa: E402
+
 INPUT = "data/sample_500.csv"
 OUTPUT = "data/titles_500.csv"
 COVERAGE_OUTPUT = "docs/titles_coverage.csv"
 CACHE = "data/processed/titles_cache.json"
 
 API = "https://www.wikidata.org/w/api.php"
-HEADERS = {"User-Agent": "ludovic.blondeau@utbm.fr"}
+HEADERS = {"User-Agent": user_agent()}
 LANGUAGES = ["fr", "en"]          # Wikipedia language codes; sitelink key = code + "wiki"
 BATCH_SIZE = 50                   # API limit for anonymous requests
 PAUSE = 1.0                       # seconds between requests

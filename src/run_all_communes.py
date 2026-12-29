@@ -14,7 +14,7 @@ Pipeline, department by department, French only:
 <out> = data/processed/all_communes (not versioned, like all of data/processed).
 
 Usage:
-    python src/run_all_communes.py --check              # check that everything is ready, change nothing
+    python src/run_all_communes.py --check              # check that everything is ready (builds communes.csv if missing)
     python src/run_all_communes.py --only 70            # test on one department (Haute-Saône)
     python src/run_all_communes.py                      # all departments (the text step takes hours)
     python src/run_all_communes.py --steps code pid     # redo only some steps
@@ -44,6 +44,7 @@ import keyword_coder as kc          # noqa: E402
 import pid_matrix as pm             # noqa: E402
 import split_sentences as ss        # noqa: E402
 import upgrade_new as un            # noqa: E402
+import wikidata_communes as wc      # noqa: E402
 import wikipedia_text as wt         # noqa: E402
 import wikipedia_titles as wti      # noqa: E402
 
@@ -54,6 +55,7 @@ TITLES_CACHE = ROOT / "data" / "processed" / "titles_cache_fr_all.json"
 CACHE_DIR = str(ROOT / "data" / "processed" / "wikipedia_cache")
 LANG = "fr"
 EXPECTED_COMMUNES = 34875
+MAX_FAILURES = 3             # articles failed in a row (5 tries each) before stopping
 STEPS = ["titles", "text", "sentences", "code", "pid"]
 RESPONSE = ["E", "A", "R"]
 CODES = ["N", "C", "B", "E", "A", "R"]
@@ -86,10 +88,16 @@ def check_ready(need_network: bool) -> list:
     if not kc.LIST_PATH.exists():
         problems.append(f"keyword list {kc.LIST_PATH} missing")
     if need_network:
-        for name, url in [("Wikidata", wti.API), ("Wikipedia", wt.API.format(lang=LANG))]:
+        info = {"action": "query", "meta": "siteinfo", "format": "json"}
+        services = [("Wikidata", wti.API, info), ("Wikipedia", wt.API.format(lang=LANG), info)]
+        if not COMMUNES.exists():
+            services.append(("Wikidata Query Service", wc.ENDPOINT,
+                             {"query": "SELECT ?x WHERE { wd:Q90 wdt:P374 ?x }", "format": "json"}))
+        for name, url, params in services:
             try:
-                requests.get(url, params={"action": "query", "format": "json"}, timeout=20,
-                             headers={"User-Agent": wt.user_agent()})
+                r = requests.get(url, params=params, timeout=60, headers={"User-Agent": wt.user_agent()})
+                if r.status_code != 200:
+                    problems.append(f"{name} answers HTTP {r.status_code}: {wc.plain(r.text)}")
             except requests.RequestException as e:
                 problems.append(f"{name} unreachable ({type(e).__name__}): check internet / VPN / HTTPS_PROXY")
     return problems
@@ -98,7 +106,8 @@ def check_ready(need_network: bool) -> list:
 def load_communes() -> pd.DataFrame:
     if not COMMUNES.exists():
         log(f"{COMMUNES.relative_to(ROOT)} missing: running src/wikidata_communes.py")
-        subprocess.run([sys.executable, str(ROOT / "src" / "wikidata_communes.py")], check=True, cwd=ROOT)
+        if subprocess.run([sys.executable, str(ROOT / "src" / "wikidata_communes.py")], cwd=ROOT).returncode:
+            sys.exit("The list of communes could not be built (see the message above).")
     df = pd.read_csv(COMMUNES, dtype={"insee": str, "qid": str}, encoding="utf-8")
     df["dept"] = df["insee"].map(dept_of)
     if len(df) != EXPECTED_COMMUNES:
@@ -111,11 +120,6 @@ def load_communes() -> pd.DataFrame:
 
 def step_titles(communes: pd.DataFrame, force: bool) -> pd.DataFrame:
     path = OUT / "titles_fr.csv"
-    if path.exists() and not force:
-        titles = pd.read_csv(path, dtype=str, encoding="utf-8")
-        if set(communes["qid"].dropna()) <= set(wti.load_cache(str(TITLES_CACHE))):
-            log(f"titles: {len(titles)} titles already in {path.name}")
-            return titles
     cache = wti.load_cache(str(TITLES_CACHE))
     sitelinks = wti.get_sitelinks(communes["qid"].dropna().unique().tolist(), [LANG], cache, str(TITLES_CACHE))
     titles = wti.build_titles(communes, sitelinks, [LANG])
@@ -132,13 +136,18 @@ def step_text(dept: str, titles: pd.DataFrame, communes: pd.DataFrame, session, 
     if path.exists() and not force:
         return pd.read_parquet(path), 0
     t = titles[titles["insee"].map(dept_of) == dept]
-    records, downloaded = {}, 0
+    records, downloaded, in_a_row = {}, 0, 0
     for n, (_, row) in enumerate(t.iterrows(), start=1):
         try:
             record, fresh = wt.get_page(row, session, CACHE_DIR)
         except RuntimeError as e:
             failures.append((row["insee"], row["titre"], str(e)))
+            in_a_row += 1
+            if in_a_row >= MAX_FAILURES:
+                sys.exit(f"Stopped: {in_a_row} articles in a row failed. Check internet / VPN, then run the "
+                         "same command again (the articles already downloaded are kept).")
             continue
+        in_a_row = 0
         records[(row["insee"], row["langue"])] = record
         if fresh:
             downloaded += 1
