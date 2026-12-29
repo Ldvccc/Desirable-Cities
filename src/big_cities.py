@@ -19,8 +19,13 @@ Steps (run them in this order, from the repository root):
     python src/big_cities.py plan       # 4. what the Opus batch would send and cost (no call)
     python src/big_cities.py submit     # 5. send the batch to Opus (never above --max-cost, 10 $)
     python src/big_cities.py collect    # 6. later: fetch the answers when the batch has ended
-    python src/big_cities.py compare    # 7. score the algorithms against Opus
-                                        #    -> docs/big_cities_benchmark.csv + summary on screen
+    python src/big_cities.py split      # 7. one test city per region (fixed seed), the others for
+                                        #    development -> data/big_cities/split.csv (never redrawn)
+    python src/big_cities.py tune       # 8. learn the F1/F5 filters of Upgrade new on the development
+                                        #    cities only -> schema/upgrade_new_filter.json
+    python src/big_cities.py compare    # 9. score all algorithms against Opus, test and development
+                                        #    cities apart -> docs/big_cities_benchmark.csv + summary
+                                        #    (only the TEST score counts: the rules were tuned on dev)
 
 Lyon is already coded in full by Opus (revision 241583218, in the cache): its
 sample is drawn from that revision and costs nothing.
@@ -473,41 +478,60 @@ def opus_spans(sample: pd.DataFrame, kw: dict) -> dict:
     return out
 
 
-def step_compare(args) -> None:
+SPLIT = DIR / "split.csv"
+DEV_ONLY = {"69123"}    # Lyon: used to build Upgrade+ and the rules, always a development city
+
+
+def make_split() -> pd.DataFrame:
+    """One test city per region, drawn at random (fixed seed); the others are development cities.
+    Written once to data/big_cities/split.csv and then always read back, so it never changes."""
+    if SPLIT.exists():
+        return pd.read_csv(SPLIT, dtype={"insee": str})
+    cities = load_cities()
+    rng = random.Random(f"{SEED}-split")
+    rows = []
+    for region, g in cities.groupby("region", sort=True):
+        candidates = sorted(i for i in g["insee"] if i not in DEV_ONLY)
+        test = rng.choice(candidates)
+        for c in g.itertuples(index=False):
+            rows.append({"insee": c.insee, "city": c.name, "region": region,
+                         "split": "test" if c.insee == test else "dev"})
+    split = pd.DataFrame(rows)
+    split.to_csv(SPLIT, index=False, encoding="utf-8")
+    return split
+
+
+def step_split(args) -> None:
+    existed = SPLIT.exists()
+    split = make_split()
+    print(("Existing split (unchanged): " if existed else "New split: ") + str(SPLIT))
+    for name, g in split.groupby("split"):
+        print(f"  {name}: {len(g)} cities -> {', '.join(g['city'])}")
+
+
+def step_tune(args) -> None:
+    """Learn the F1 and F5 filters of Upgrade new on the development cities only."""
+    import upgrade_new
     sample = load_sample()
     kw = kc.load_list()
-    v4 = kc.load_list(ROOT / "schema" / "keyword_list_v4.yaml")
-    methods = {"Koinos only": (kw, "a"), "Naive": (kw, "a_plus"), "Upgrade": (kw, "a_form"),
-               "Upgrade+": (bm.upgrade_plus_list(kw, v4), "a_form")}
-    try:
-        ref = opus_spans(sample, kw)
-    except hybrid.MissingAnswers:
-        _, _, spent, done, todo = status_of(sample)
-        sys.exit(f"Opus answers missing for {sum(len(v) for v in todo.values())} requests: run `submit` "
-                 f"and `collect` first.")
-    rows, pooled = [], {}
-    for insee, g in sample.groupby("insee", sort=False):
-        city, region = g["city"].iloc[0], g["region"].iloc[0]
-        for name, (lst, method) in methods.items():
-            spans = kc.code_sentences(g, lst, method)
-            parts = {**{p: versus(spans, ref[insee], c) for p, c in PARTS.items()},
-                     "PID cells": pid_counts(spans, ref[insee])}
-            for part, d in parts.items():
-                rows.append({"city": city, "insee": insee, "region": region, "method": name, "part": part,
-                             **d, **prf(d)})
-                acc = pooled.setdefault((name, part), {"n": 0, "n_ref": 0, "found_by_method": 0, "found_in_ref": 0})
-                for k in acc:
-                    acc[k] += d[k]
-    for (name, part), d in pooled.items():
-        rows.append({"city": "ALL", "insee": "", "region": "", "method": name, "part": part, **d, **prf(d)})
-    df = pd.DataFrame(rows)
+    split = make_split()
+    dev = set(split.loc[split["split"] == "dev", "insee"])
+    sdev = sample[sample["insee"].isin(dev)]
+    ref = opus_spans(sdev, kw)
+    filt = upgrade_new.learn(sdev, kw, pd.concat(ref.values(), ignore_index=True),
+                             cities=sorted(sdev["city"].unique()))
+    print(f"Learned on {sdev['insee'].nunique()} development cities ({len(sdev)} sentences) -> "
+          f"{upgrade_new.FILTER_FILE}")
+    print(f"  F1 entries dropped: {', '.join(filt['drop_entries']) or '-'}")
+    print(f"  F5 (entry, form) dropped: {', '.join(f'{e} ({f})' for e, f in filt['drop_entry_forms']) or '-'}")
 
-    # 95 % interval of the pooled F1 over cities (bootstrap on cities)
-    rng = random.Random(SEED)
-    per_city = df[df["city"] != "ALL"]
-    cities = list(per_city["insee"].unique())
-    ci = {}
-    for (name, part), g in per_city.groupby(["method", "part"]):
+
+def pooled_rows(df: pd.DataFrame, label: str, rng) -> list:
+    """Pooled scores of the cities in `df`, with a 95 % bootstrap interval over cities."""
+    rows = []
+    cities = list(df["insee"].unique())
+    for (name, part), g in df.groupby(["method", "part"], sort=False):
+        tot = g[["n", "n_ref", "found_by_method", "found_in_ref"]].sum().to_dict()
         g = g.set_index("insee")
         vals = []
         for _ in range(1000):
@@ -515,31 +539,82 @@ def step_compare(args) -> None:
             d = g.loc[pick, ["n", "n_ref", "found_by_method", "found_in_ref"]].sum().to_dict()
             vals.append(prf(d)["f1"])
         vals = sorted(v for v in vals if v == v)
-        if vals:
-            ci[(name, part)] = (vals[int(0.025 * len(vals))], vals[int(0.975 * len(vals)) - 1])
-    df["f1_ci_low"] = [ci.get((m, p), (float("nan"),) * 2)[0] if c == "ALL" else float("nan")
-                       for c, m, p in zip(df["city"], df["method"], df["part"])]
-    df["f1_ci_high"] = [ci.get((m, p), (float("nan"),) * 2)[1] if c == "ALL" else float("nan")
-                        for c, m, p in zip(df["city"], df["method"], df["part"])]
+        lo, hi = (vals[int(0.025 * len(vals))], vals[int(0.975 * len(vals)) - 1]) if vals else (float("nan"),) * 2
+        rows.append({"city": label, "insee": "", "region": "", "split": label.split()[-1].lower(),
+                     "method": name, "part": part, **tot, **prf(tot), "f1_ci_low": lo, "f1_ci_high": hi})
+    return rows
+
+
+def step_compare(args) -> None:
+    import upgrade_new
+    sample = load_sample()
+    kw = kc.load_list()
+    v4 = kc.load_list(ROOT / "schema" / "keyword_list_v4.yaml")
+    split = make_split()
+    split_of = dict(zip(split["insee"], split["split"]))
+    if not upgrade_new.FILTER_FILE.exists():
+        print("F1/F5 filters of Upgrade new not learned yet: learning them on the development cities.")
+        step_tune(args)
+    filt = upgrade_new.load_filter()
+    learned_on = set(filt.get("development_cities", []))
+    test_cities = set(split.loc[split["split"] == "test", "city"])
+    if learned_on & test_cities:
+        sys.exit(f"{upgrade_new.FILTER_FILE.name} was learned on test cities ({learned_on & test_cities}); "
+                 f"run `python src/big_cities.py tune` again.")
+    methods = {"Koinos only": lambda g: kc.code_sentences(g, kw, "a"),
+               "Naive": lambda g: kc.code_sentences(g, kw, "a_plus"),
+               "Upgrade": lambda g: kc.code_sentences(g, kw, "a_form"),
+               "Upgrade+": lambda g: kc.code_sentences(g, bm.upgrade_plus_list(kw, v4), "a_form"),
+               "Upgrade new": lambda g: upgrade_new.code_sentences(g, kw, filt=filt)}
+    try:
+        ref = opus_spans(sample, kw)
+    except hybrid.MissingAnswers:
+        _, _, spent, done, todo = status_of(sample)
+        sys.exit(f"Opus answers missing for {sum(len(v) for v in todo.values())} requests: run `submit` "
+                 f"and `collect` first.")
+    rows = []
+    for insee, g in sample.groupby("insee", sort=False):
+        city, region = g["city"].iloc[0], g["region"].iloc[0]
+        for name, code in methods.items():
+            spans = code(g)
+            parts = {**{p: versus(spans, ref[insee], c) for p, c in PARTS.items()},
+                     "PID cells": pid_counts(spans, ref[insee])}
+            for part, d in parts.items():
+                rows.append({"city": city, "insee": insee, "region": region, "split": split_of[insee],
+                             "method": name, "part": part, **d, **prf(d)})
+    per_city = pd.DataFrame(rows)
+    rng = random.Random(SEED)
+    pooled = (pooled_rows(per_city[per_city["split"] == "test"], "ALL test", rng)
+              + pooled_rows(per_city[per_city["split"] == "dev"], "ALL dev", rng)
+              + pooled_rows(per_city, "ALL all", rng))
+    df = pd.concat([per_city, pd.DataFrame(pooled)], ignore_index=True)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(OUT, index=False, float_format="%.3f", encoding="utf-8")
 
-    pd.set_option("display.width", 200)
-    allrows = df[df["city"] == "ALL"]
-    print(f"\n{sample['insee'].nunique()} cities, {len(sample)} sampled sentences; reference: IA {MODEL}")
-    print("\nF1 against Opus, all cities pooled (95 % interval over cities)")
-    for name in methods:
-        line = []
-        for part in ("all", "env", "resp", "N", "C", "B", "E", "A", "R", "PID cells"):
-            r = allrows[(allrows["method"] == name) & (allrows["part"] == part)].iloc[0]
-            line.append(f"{part} {r.f1:.2f}" + (f" [{r.f1_ci_low:.2f}-{r.f1_ci_high:.2f}]"
-                                                 if part in ("all", "env", "resp") else "")
-                        + (f" (n_ref {int(r.n_ref)})" if part in ("E", "A", "R", "PID cells") else ""))
-        print(f"  {name:<12} " + " | ".join(line))
-    print("\nF1 (all spans) per city")
-    t = df[(df["city"] != "ALL") & (df["part"].isin(["all", "env", "resp"]))].pivot_table(
+    pd.set_option("display.width", 220)
+    n_test = per_city.loc[per_city["split"] == "test", "insee"].nunique()
+    print(f"\n{sample['insee'].nunique()} cities ({n_test} test, {sample['insee'].nunique() - n_test} development), "
+          f"{len(sample)} sampled sentences; reference: IA {MODEL}")
+    print(f"Upgrade new: F1/F5 learned on the development cities only ({filt.get('learned', '?')}); "
+          f"F1 drops {', '.join(filt.get('drop_entries', [])) or '-'}")
+    for label in ("ALL test", "ALL dev"):
+        part_rows = df[df["city"] == label]
+        print(f"\nF1 against Opus, {label.split()[-1].upper()} cities pooled (95 % interval over cities)")
+        for name in methods:
+            line = []
+            for part in ("all", "env", "resp", "N", "C", "B", "E", "A", "R", "PID cells"):
+                r = part_rows[(part_rows["method"] == name) & (part_rows["part"] == part)].iloc[0]
+                txt = f"{part} {r.f1:.2f}"
+                if part in ("all", "env", "resp"):
+                    txt += f" [{r.f1_ci_low:.2f}-{r.f1_ci_high:.2f}]"
+                if part in ("resp", "PID cells"):
+                    txt += f" (P {r.precision:.2f} R {r.recall:.2f})"
+                line.append(txt)
+            print(f"  {name:<12} " + " | ".join(line))
+    print("\nF1 per TEST city (all spans / responses)")
+    t = per_city[(per_city["split"] == "test") & (per_city["part"].isin(["all", "resp"]))].pivot_table(
         index=["region", "city"], columns=["method", "part"], values="f1")
-    print(t.round(2).to_string())
+    print(t[[(m, p) for m in methods for p in ("all", "resp")]].round(2).to_string())
     _, _, spent, _, _ = status_of(sample)
     print(f"\nOpus cost of this benchmark (real, batch price): ${spent:.2f}")
     print(f"written: {OUT}")
@@ -548,7 +623,8 @@ def step_compare(args) -> None:
 def main() -> None:
     sys.stdout.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("step", choices=["cities", "fetch", "sample", "plan", "submit", "collect", "compare"])
+    ap.add_argument("step", choices=["cities", "fetch", "sample", "plan", "submit", "collect", "split", "tune",
+                                     "compare"])
     ap.add_argument("--n", type=int, default=N_SENTENCES, help="sentences per city (step sample)")
     ap.add_argument("--max-cost", type=float, default=MAX_COST, help="budget in $ for Opus (steps plan, submit)")
     ap.add_argument("--cities", type=int, default=0, help="submit: send at most this many cities (test run)")
@@ -556,7 +632,7 @@ def main() -> None:
     ap.add_argument("--refresh", action="store_true", help="fetch: download the articles again")
     args = ap.parse_args()
     {"cities": step_cities, "fetch": step_fetch, "sample": step_sample, "plan": step_plan, "submit": step_submit,
-     "collect": step_collect, "compare": step_compare}[args.step](args)
+     "collect": step_collect, "split": step_split, "tune": step_tune, "compare": step_compare}[args.step](args)
 
 
 if __name__ == "__main__":

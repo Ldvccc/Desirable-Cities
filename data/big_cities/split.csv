@@ -1,0 +1,40 @@
+insee,city,region,split
+69123,Lyon,Auvergne-Rhône-Alpes,dev
+42218,Saint-Étienne,Auvergne-Rhône-Alpes,test
+69266,Villeurbanne,Auvergne-Rhône-Alpes,dev
+21231,Dijon,Bourgogne-Franche-Comté,dev
+25056,Besançon,Bourgogne-Franche-Comté,dev
+90010,Belfort,Bourgogne-Franche-Comté,test
+35238,Rennes,Bretagne,test
+29019,Brest,Bretagne,dev
+29232,Quimper,Bretagne,dev
+37261,Tours,Centre-Val de Loire,dev
+45234,Orléans,Centre-Val de Loire,test
+18033,Bourges,Centre-Val de Loire,dev
+2A004,Ajaccio,Corse,dev
+2B033,Bastia,Corse,test
+2A247,Porto-Vecchio,Corse,dev
+67482,Strasbourg,Grand Est,dev
+51454,Reims,Grand Est,dev
+57463,Metz,Grand Est,test
+59350,Lille,Hauts-de-France,test
+80021,Amiens,Hauts-de-France,dev
+59599,Tourcoing,Hauts-de-France,dev
+76351,Le Havre,Normandie,dev
+76540,Rouen,Normandie,test
+14118,Caen,Normandie,dev
+33063,Bordeaux,Nouvelle-Aquitaine,dev
+87085,Limoges,Nouvelle-Aquitaine,test
+86194,Poitiers,Nouvelle-Aquitaine,dev
+31555,Toulouse,Occitanie,test
+34172,Montpellier,Occitanie,dev
+30189,Nîmes,Occitanie,dev
+44109,Nantes,Pays de la Loire,test
+49007,Angers,Pays de la Loire,dev
+72181,Le Mans,Pays de la Loire,dev
+13055,Marseille,Provence-Alpes-Côte d'Azur,dev
+06088,Nice,Provence-Alpes-Côte d'Azur,test
+83137,Toulon,Provence-Alpes-Côte d'Azur,dev
+75056,Paris,Île-de-France,dev
+93066,Saint-Denis,Île-de-France,dev
+92012,Boulogne-Billancourt,Île-de-France,test

@@ -1,0 +1,498 @@
+{
+ "learned": "2026-12-16",
+ "min_n": 5,
+ "max_precision": 0.2,
+ "development_cities": [
+  "Ajaccio",
+  "Amiens",
+  "Angers",
+  "Besançon",
+  "Bordeaux",
+  "Bourges",
+  "Brest",
+  "Caen",
+  "Dijon",
+  "Le Havre",
+  "Le Mans",
+  "Lyon",
+  "Marseille",
+  "Montpellier",
+  "Nîmes",
+  "Paris",
+  "Poitiers",
+  "Porto-Vecchio",
+  "Quimper",
+  "Reims",
+  "Saint-Denis",
+  "Strasbourg",
+  "Toulon",
+  "Tourcoing",
+  "Tours",
+  "Villeurbanne"
+ ],
+ "drop_entries": [
+  "projet",
+  "proposition"
+ ],
+ "drop_entry_forms": [],
+ "stats_entries": {
+  "action": [
+   2,
+   8
+  ],
+  "admiration": [
+   1,
+   1
+  ],
+  "aspiration": [
+   0,
+   1
+  ],
+  "assister": [
+   0,
+   2
+  ],
+  "attachement": [
+   1,
+   1
+  ],
+  "boire": [
+   1,
+   1
+  ],
+  "bonheur": [
+   1,
+   1
+  ],
+  "chasser": [
+   0,
+   1
+  ],
+  "conduire": [
+   0,
+   2
+  ],
+  "considérer": [
+   13,
+   19
+  ],
+  "contempler": [
+   0,
+   1
+  ],
+  "controverse": [
+   1,
+   1
+  ],
+  "courir": [
+   5,
+   6
+  ],
+  "critique": [
+   1,
+   2
+  ],
+  "cultiver": [
+   0,
+   2
+  ],
+  "célèbre": [
+   1,
+   4
+  ],
+  "célébrer": [
+   7,
+   7
+  ],
+  "danser": [
+   7,
+   11
+  ],
+  "débat": [
+   1,
+   3
+  ],
+  "découvrir": [
+   11,
+   15
+  ],
+  "emblème": [
+   6,
+   7
+  ],
+  "enthousiasme": [
+   2,
+   2
+  ],
+  "escalader": [
+   0,
+   1
+  ],
+  "idée": [
+   1,
+   3
+  ],
+  "imaginaire": [
+   0,
+   2
+  ],
+  "inspiration": [
+   3,
+   3
+  ],
+  "jouer": [
+   17,
+   18
+  ],
+  "juger": [
+   2,
+   2
+  ],
+  "marcher": [
+   1,
+   3
+  ],
+  "naviguer": [
+   6,
+   6
+  ],
+  "nostalgie": [
+   0,
+   1
+  ],
+  "patiner": [
+   2,
+   5
+  ],
+  "penser": [
+   0,
+   3
+  ],
+  "prier": [
+   0,
+   3
+  ],
+  "projet": [
+   0,
+   43
+  ],
+  "proposition": [
+   0,
+   36
+  ],
+  "pêcher": [
+   9,
+   9
+  ],
+  "réflexion": [
+   3,
+   3
+  ],
+  "réfléchir": [
+   1,
+   1
+  ],
+  "réputé": [
+   4,
+   5
+  ],
+  "se rassembler": [
+   2,
+   2
+  ],
+  "skier": [
+   1,
+   1
+  ],
+  "souhait": [
+   0,
+   3
+  ],
+  "surnom": [
+   18,
+   19
+  ],
+  "surprise": [
+   0,
+   1
+  ],
+  "symbole": [
+   5,
+   7
+  ],
+  "travailler": [
+   47,
+   52
+  ],
+  "visiter": [
+   17,
+   17
+  ],
+  "évoquer": [
+   3,
+   6
+  ]
+ },
+ "stats_entry_forms": {
+  "action|NOUN": [
+   2,
+   8
+  ],
+  "admiration|ADJ": [
+   1,
+   1
+  ],
+  "aspiration|NOUN": [
+   0,
+   1
+  ],
+  "assister|VERB": [
+   0,
+   2
+  ],
+  "attachement|NOUN": [
+   1,
+   1
+  ],
+  "boire|VERB": [
+   1,
+   1
+  ],
+  "bonheur|NOUN": [
+   1,
+   1
+  ],
+  "chasser|VERB": [
+   0,
+   1
+  ],
+  "conduire|VERB": [
+   0,
+   2
+  ],
+  "considérer|VERB": [
+   13,
+   19
+  ],
+  "contempler|NOUN": [
+   0,
+   1
+  ],
+  "controverse|NOUN": [
+   1,
+   1
+  ],
+  "courir|NOUN": [
+   5,
+   6
+  ],
+  "critique|NOUN": [
+   1,
+   1
+  ],
+  "critique|VERB": [
+   0,
+   1
+  ],
+  "cultiver|VERB": [
+   0,
+   2
+  ],
+  "célèbre|ADJ": [
+   1,
+   4
+  ],
+  "célébrer|NOUN": [
+   2,
+   2
+  ],
+  "célébrer|VERB": [
+   5,
+   5
+  ],
+  "danser|NOUN": [
+   6,
+   10
+  ],
+  "danser|OTHER": [
+   1,
+   1
+  ],
+  "débat|NOUN": [
+   1,
+   3
+  ],
+  "découvrir|NOUN": [
+   4,
+   5
+  ],
+  "découvrir|VERB": [
+   7,
+   10
+  ],
+  "emblème|ADJ": [
+   4,
+   5
+  ],
+  "emblème|NOUN": [
+   2,
+   2
+  ],
+  "enthousiasme|NOUN": [
+   2,
+   2
+  ],
+  "escalader|NOUN": [
+   0,
+   1
+  ],
+  "idée|NOUN": [
+   1,
+   3
+  ],
+  "imaginaire|ADJ": [
+   0,
+   1
+  ],
+  "imaginaire|NOUN": [
+   0,
+   1
+  ],
+  "inspiration|VERB": [
+   3,
+   3
+  ],
+  "jouer|NOUN": [
+   11,
+   11
+  ],
+  "jouer|VERB": [
+   6,
+   7
+  ],
+  "juger|VERB": [
+   2,
+   2
+  ],
+  "marcher|NOUN": [
+   1,
+   2
+  ],
+  "marcher|VERB": [
+   0,
+   1
+  ],
+  "naviguer|ADJ": [
+   2,
+   2
+  ],
+  "naviguer|NOUN": [
+   4,
+   4
+  ],
+  "nostalgie|NOUN": [
+   0,
+   1
+  ],
+  "patiner|NOUN": [
+   2,
+   5
+  ],
+  "penser|VERB": [
+   0,
+   3
+  ],
+  "prier|NOUN": [
+   0,
+   2
+  ],
+  "prier|VERB": [
+   0,
+   1
+  ],
+  "pêcher|NOUN": [
+   9,
+   9
+  ],
+  "réflexion|NOUN": [
+   3,
+   3
+  ],
+  "réfléchir|VERB": [
+   1,
+   1
+  ],
+  "réputé|ADJ": [
+   2,
+   2
+  ],
+  "réputé|VERB": [
+   2,
+   3
+  ],
+  "se rassembler|NOUN": [
+   1,
+   1
+  ],
+  "se rassembler|VERB": [
+   1,
+   1
+  ],
+  "skier|NOUN": [
+   1,
+   1
+  ],
+  "souhait|VERB": [
+   0,
+   3
+  ],
+  "surnom|NOUN": [
+   6,
+   6
+  ],
+  "surnom|VERB": [
+   12,
+   13
+  ],
+  "surprise|ADJ": [
+   0,
+   1
+  ],
+  "symbole|ADJ": [
+   0,
+   1
+  ],
+  "symbole|NOUN": [
+   3,
+   4
+  ],
+  "symbole|VERB": [
+   2,
+   2
+  ],
+  "travailler|NOUN": [
+   38,
+   43
+  ],
+  "travailler|VERB": [
+   9,
+   9
+  ],
+  "visiter|NOUN": [
+   11,
+   11
+  ],
+  "visiter|VERB": [
+   6,
+   6
+  ],
+  "évoquer|NOUN": [
+   1,
+   2
+  ],
+  "évoquer|VERB": [
+   2,
+   4
+  ]
+ }
+}
