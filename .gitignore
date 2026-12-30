@@ -9,3 +9,7 @@ data/processed/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Carte interactive (fichiers remis par src/update_carte.py)
+carte/data/raw/
+carte/web/data/

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desirable Cities: keywords by region</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <svg class="logo" viewBox="0 0 500 500" aria-hidden="true">
+    <rect width="500" height="500" fill="#fff"/>
+    <g fill-opacity=".5"><rect x="22" y="22" width="342" height="380" fill="#0f0"/><rect x="250" y="22" width="228" height="456" fill="#f0f"/><rect x="22" y="174" width="342" height="304" fill="#00f"/><rect x="250" y="174" width="228" height="304" fill="#ff0"/><rect x="250" y="326" width="228" height="152" fill="#0ff"/><rect x="22" y="326" width="342" height="152" fill="#f00"/></g>
+    <rect x="5" y="5" width="490" height="490" fill="none" stroke="#15181a" stroke-width="10"/>
+  </svg>
+  <div><h1>Desirable Cities</h1><p id="sub"></p></div>
+  <button type="button" class="switch" id="to-home" data-view="home">About the project</button>
+  <button type="button" class="switch" id="to-map" data-view="map">Open the map</button>
+  <div id="search"><input id="q" type="text" role="combobox" aria-label="Find a place or a word" aria-expanded="false" aria-controls="results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Find a place or a word (Biarritz, plage…)"><ul id="results" role="listbox" hidden></ul></div>
+</header>
+<main>
+  <nav aria-label="Keyword family">
+    <h2>Keyword family</h2>
+    <div class="overlay"><button type="button" id="overlay" aria-pressed="false">Overlay colours</button><button type="button" id="overlay-all" hidden>All six</button></div>
+    <div id="families"></div>
+    <p class="note" id="hint"></p>
+    <button type="button" class="more" data-view="families">Definitions and keyword lists</button>
+    <h2>Show</h2>
+    <div id="modes"></div>
+    <p class="note" id="mode-note"></p>
+    <h2><label for="size">Commune size</label></h2>
+    <select id="size"></select>
+  </nav>
+  <section id="map-wrap" aria-label="Map">
+    <div class="bar"><div id="crumbs"></div><div id="split" role="group" aria-label="Divide the map by"><button type="button" data-split="dept">Départements</button><button type="button" data-split="region">Regions</button></div><div><button type="button" data-export="svg">Save SVG</button> <button type="button" data-export="png">Save PNG</button></div></div>
+    <div id="legend"></div>
+    <svg id="map" role="group" aria-label="Areas"></svg>
+    <div id="tip" hidden></div>
+  </section>
+  <aside>
+    <div id="detail"></div>
+    <section id="rank"><h2 id="rank-title"></h2><div id="ranking"></div></section>
+    <div id="where" hidden></div>
+    <div id="words"></div>
+    <div id="sizes"></div>
+  </aside>
+</main>
+<section id="home" aria-labelledby="home-title" hidden>
+  <div class="hero">
+    <div>
+      <h2 id="home-title">How do French communes present themselves on Wikipedia?</h2>
+      <p class="lead">This map shows which words their articles use for nature, culture and buildings, and for what people feel, do and think there.</p>
+      <p class="facts"><span><b data-n="communes"></b> communes</span><span><b data-n="sentences"></b> sentences</span><span><b data-n="keywords"></b> coded keywords</span></p>
+      <button type="button" class="primary" data-view="map">Open the map</button>
+    </div>
+    <button type="button" id="preview" data-view="map" aria-label="Open the map"><span id="preview-map"></span><span id="preview-title"></span></button>
+  </div>
+  <div class="text">
+    <h3>The goal</h3>
+    <p>John Villar’s <i>Desirable Cities</i> framework (doctoral thesis, 2025) describes urban experience through three <b>environments</b> and three <b>responses</b> of the people who live in or visit a place. The project applies this framework to the French Wikipedia article of every commune in France, to compare how places are described, from villages to large cities.</p>
+    <p>Our working hypothesis: an encyclopedia mostly describes cultural and built environments, and seldom reports what people feel, do or think.</p>
+  </div>
+  <h3>How it works</h3>
+  <ol class="steps">
+    <li><b>Collect.</b> The French articles of all <span data-n="communes"></span> communes were downloaded on 29–30 December 2026 and cut into sentences.</li>
+    <li><b>Code.</b> A program looks for the words of a fixed list of 341 entries, in all their forms (<i lang="fr">forêt, forêts, forestier</i>). Rules set aside proper names and words with another meaning.</li>
+    <li><b>Link.</b> When a sentence has both a response and an environment, the two are linked. The “Links” grid counts these sentences.</li>
+    <li><b>Compare.</b> Long articles contain more words, so the map shows keywords per 100 sentences by default.</li>
+  </ol>
+  <h3 id="home-families">The six families and their keywords</h3>
+  <p>Open a family to see its keywords, in French as in the articles, with the number of communes that use each one. Click a word to show it on the map. With “Overlay colours”, the map lays several families over one another, like the transparent sheets of the logo.</p>
+  <div id="home-words"></div>
+  <div class="cols">
+    <div>
+      <h3>Read with care</h3>
+      <ul>
+    <li>The map shows how Wikipedia describes a place, not what its inhabitants think of it.</li>
+    <li>Sections about the climate are left out: many articles share the same standard paragraph. So are the most common standard sentences: general texts copied word for word in many articles (natural hazards, radon, old maps…), sentences saying what a commune does not have, and administrative figures (housing census, travel to work, property tax, river basin, natural disaster orders…). Other standard sentences remain, so compare “Natural” between regions with caution.</li>
+    <li>Emotions, actions and reflections are the least reliable: the program recognises words, not always their meaning.</li>
+    <li>The program was evaluated on articles of large cities, not of villages.</li>
+    <li>Communes with fewer than 20 sentences have no rate: one word would change it too much.</li>
+  </ul>
+    </div>
+    <div>
+      <h3>Who made it</h3>
+      <p>Ivann Vasic, Ludovic Blondeau, John Villar and Fabien Pfaender. Student project of UTSEUS (Shanghai University), EG01 Engineering Project, autumn 2026, supervised by Fabien Pfaender (UTSEUS) and John Villar (HWCD).</p>
+      <h3>Sources</h3>
+      <p>Text: French Wikipedia. Boundaries: Etalab, IGN Admin Express 2026. Framework: J. Villar, <i>Desirable Cities</i>, 2025.</p>
+    </div>
+  </div>
+</section>
+<footer>Desirable Cities at Scale: Measuring How French Communes Are Presented on Wikipedia with the Cities’ PIDs Framework</footer>
+<script src="data/main.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

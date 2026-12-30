@@ -25,7 +25,9 @@ Reading the files (pandas opens the `.gz` files directly):
 - Read `insee` and `dept` as **text** (`01004`, `2A004`).
 - Compare communes with rates (per sentence), not raw counts: counts follow the length of the article.
 - **N is inflated by standard paragraphs.** The sections "Climat" hold 58 % of the N words. `map_data.zip` leaves them
-  out; the other files keep them. Other standard paragraphs remain (e.g. "Paysages" in Pas-de-Calais, "Risques
+  out; the other files keep them. The map (`carte/`) also leaves out
+  the most common standard sentences copied from one article to another (`schema/standard_sentences.csv`), removed by
+  `src/standard_sentences.py` when it is built: they are still in all the files here, `map_data.zip` included. Other standard paragraphs remain (e.g. "Paysages" in Pas-de-Calais, "Risques
   majeurs" in Gironde): compare N between regions with caution. PID cells are hardly affected.
 - A sentence can be in several PID cells: do not add the cells, use `phrases_pid`.
 - The algorithm was evaluated on sentences of large cities only (see `docs/big_cities_benchmark.csv`), not on villages.
