@@ -23,7 +23,10 @@ Usage:
 Resuming: every step writes one file per department and skips the departments
 whose file already exists; each article is cached in data/processed/wikipedia_cache/fr/.
 An interrupted run (Ctrl+C, lost connection, sleep) resumes where it stopped:
-just run the same command again.
+just run the same command again. When the internet connection is lost, the script
+waits until it is back (up to 12 hours) and goes on by itself. On Windows it also
+keeps the PC from going to sleep by itself while it runs (closing the lid or
+choosing "Sleep" still stops it).
 
 Upgrade new must be the version of the paper: the script stops if
 schema/upgrade_new_filter.json (filters F1 and F5, learned on the development
@@ -31,6 +34,7 @@ cities) is missing.
 """
 
 import argparse
+import ctypes
 import subprocess
 import sys
 import time
@@ -55,7 +59,9 @@ TITLES_CACHE = ROOT / "data" / "processed" / "titles_cache_fr_all.json"
 CACHE_DIR = str(ROOT / "data" / "processed" / "wikipedia_cache")
 LANG = "fr"
 EXPECTED_COMMUNES = 34875
-MAX_FAILURES = 3             # articles failed in a row (5 tries each) before stopping
+MAX_ROUNDS = 3               # rounds of tries of a request, connection checked in between
+MAX_FAILURES = 3             # articles failed in a row before stopping
+MAX_WAIT_HOURS = 12          # wait for a lost connection
 STEPS = ["titles", "text", "sentences", "code", "pid"]
 RESPONSE = ["E", "A", "R"]
 CODES = ["N", "C", "B", "E", "A", "R"]
@@ -116,12 +122,63 @@ def load_communes() -> pd.DataFrame:
     return df
 
 
+# --- network and sleep -------------------------------------------------------------------
+
+def keep_awake() -> None:
+    """Windows: no automatic sleep while the script runs (the screen may turn off)."""
+    if sys.platform == "win32":
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
+
+
+def online() -> bool:
+    """True when Wikipedia answers, whatever the answer."""
+    try:
+        requests.get(wt.API.format(lang=LANG), params={"action": "query", "meta": "siteinfo", "format": "json"},
+                     headers={"User-Agent": wt.user_agent()}, timeout=30)
+        return True
+    except requests.RequestException:
+        return False
+
+
+def wait_online() -> None:
+    """Return when the connection is back; stop the script after MAX_WAIT_HOURS."""
+    if online():
+        return
+    start = time.time()
+    log(f"connection lost: waiting for it to come back (at most {MAX_WAIT_HOURS} h, Ctrl+C to stop)")
+    while not online():
+        if time.time() - start > MAX_WAIT_HOURS * 3600:
+            sys.exit("Stopped: no connection. Run the same command again to resume.")
+        time.sleep(30)
+    log(f"connection back after {(time.time() - start) / 60:.0f} min, going on")
+
+
+def persistent(fetch, progress=lambda: 0):
+    """Call fetch(); after a failure wait for the connection and try again. Gives up (RuntimeError)
+    after MAX_ROUNDS failures without progress."""
+    rounds, before = 0, progress()
+    while True:
+        try:
+            return fetch()
+        except RuntimeError:
+            now = progress()
+            rounds, before = (1 if now > before else rounds + 1), now
+            if rounds >= MAX_ROUNDS:
+                raise
+            wait_online()
+
+
 # --- steps -------------------------------------------------------------------------------
 
 def step_titles(communes: pd.DataFrame, force: bool) -> pd.DataFrame:
     path = OUT / "titles_fr.csv"
     cache = wti.load_cache(str(TITLES_CACHE))
-    sitelinks = wti.get_sitelinks(communes["qid"].dropna().unique().tolist(), [LANG], cache, str(TITLES_CACHE))
+    qids = communes["qid"].dropna().unique().tolist()
+    try:
+        sitelinks = persistent(lambda: wti.get_sitelinks(qids, [LANG], cache, str(TITLES_CACHE)),
+                               progress=lambda: len(cache))
+    except RuntimeError as e:
+        sys.exit(f"Stopped: {e}\nRun the same command again to resume.")
     titles = wti.build_titles(communes, sitelinks, [LANG])
     titles = titles.drop_duplicates(["insee", "langue"])
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -139,7 +196,7 @@ def step_text(dept: str, titles: pd.DataFrame, communes: pd.DataFrame, session, 
     records, downloaded, in_a_row = {}, 0, 0
     for n, (_, row) in enumerate(t.iterrows(), start=1):
         try:
-            record, fresh = wt.get_page(row, session, CACHE_DIR)
+            record, fresh = persistent(lambda: wt.get_page(row, session, CACHE_DIR))
         except RuntimeError as e:
             failures.append((row["insee"], row["titre"], str(e)))
             in_a_row += 1
@@ -252,6 +309,7 @@ def main() -> None:
         print("Everything is ready.")
         return
 
+    keep_awake()
     OUT.mkdir(parents=True, exist_ok=True)
     t0, failures, timings = time.time(), [], {}
     per_dept = {"titles", "text", "sentences", "code"} & set(args.steps)

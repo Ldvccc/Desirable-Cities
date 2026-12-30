@@ -13,6 +13,7 @@ how the keyword lists differ.
 
 - `src/`: Python code
 - `data/`: corpus (not versioned), sample, pilot articles and references (`data/reference/`)
+- `data/results/`: results for all 34,875 communes (see its README)
 - `schema/`: keyword lists (v3 reference, v4 proposal), annotation schema and lexicon v0 (prototype)
 - `docs/`: summary, lists and coding rules, comparison reports, PID matrices
 - `tests/`: unit tests

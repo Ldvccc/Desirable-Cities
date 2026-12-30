@@ -1,0 +1,4 @@
+run of 2026-12-30 09:27, 469.9 min
+departments: 101, communes: 34875
+Upgrade new filter: upgrade_new_filter.json, F1 = ['projet', 'proposition']
+failed articles: 0
